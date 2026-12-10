@@ -390,6 +390,10 @@
         let globaisAgendamentos = [];
         let dataVisualizacaoAtual = new Date();
 
+        function formatarMoeda(valor) {
+            return Number(valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
         document.addEventListener("DOMContentLoaded", () => {
             if (sessionStorage.getItem('sportbar_admin_auth') === 'true') {
                 liberarPainel();
@@ -636,7 +640,7 @@
             const duracao = parseFloat(document.getElementById('modalDuracao').value) || 1;
             const referencia = (config.preco_hora || 120) * duracao * 4;
             document.getElementById('sugestaoValorMensal').textContent =
-                `Referência tabela (4 semanas): R$ ${referencia.toFixed(2).replace('.', ',')}`;
+                `Referência tabela (4 semanas): R$ ${formatarMoeda(referencia)}`;
         }
 
         function prepararModalAgendamento(tipo, defaultData = '', defaultHora = '') {
@@ -850,7 +854,7 @@
 
                 if (tbodyClientes && !isBloqueado) {
                     const isMensalista = a.tipo === 'mensalista';
-                    const valorFormatado = Number(a.valor || 0).toFixed(2).replace('.', ',');
+                    const valorFormatado = formatarMoeda(a.valor);
 
                     let vencimentoHTML = '';
                     if (isMensalista) {
@@ -886,7 +890,6 @@
 
                     let infoDetalhe = '';
                     if (isMensalista && a.data) {
-                        const diasSemanaNomes = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sábado'];
                         const diasSemanaCompletos = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
                         const diaIndex = extrairDiaSemana(a.data);
                         infoDetalhe = `<div class="text-[11px] text-slate-400 mt-0.5">Toda ${diasSemanaCompletos[diaIndex]} às ${a.hora_inicio}</div>`;
@@ -949,14 +952,14 @@
                 tbodyClientes.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-500">Nenhum cliente cadastrado.</td></tr>`;
             }
 
-            document.getElementById('dashFatMes').innerText = `R$ ${fatTotal.toFixed(2)}`;
+            document.getElementById('dashFatMes').innerText = `R$ ${formatarMoeda(fatTotal)}`;
             document.getElementById('dashTotalAgendamentos').innerText = countTotal;
-            document.getElementById('dashSinais').innerText = `R$ ${sinaisTotal.toFixed(2)}`;
+            document.getElementById('dashSinais').innerText = `R$ ${formatarMoeda(sinaisTotal)}`;
 
-            document.getElementById('dashFatAvulso').innerText = `R$ ${fatAvulso.toFixed(2)}`;
+            document.getElementById('dashFatAvulso').innerText = `R$ ${formatarMoeda(fatAvulso)}`;
             document.getElementById('badgeCountAvulso').innerHTML = `<i class="fa-solid fa-circle text-[8px] text-emerald-400 mr-1"></i> ${countAvulso} agendamento(s)`;
 
-            document.getElementById('dashFatMensalista').innerText = `R$ ${fatMensalista.toFixed(2)}`;
+            document.getElementById('dashFatMensalista').innerText = `R$ ${formatarMoeda(fatMensalista)}`;
             document.getElementById('badgeCountMensalista').innerHTML = `<i class="fa-solid fa-circle text-[8px] text-indigo-400 mr-1"></i> ${countMensalista} contrato(s)`;
         }
 
