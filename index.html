@@ -239,11 +239,12 @@
 
             if (!dataSelecionada) return;
 
-            // Bloqueio rigoroso: nunca permite menor que 13h no quadro do cliente
-            const inicio = Math.max(13, parseInt((configGlobais.horario_inicio || "13:00").split(':')[0]));
-            const fim = parseInt((configGlobais.horario_fim || "23:00").split(':')[0]);
-
             const diaSemana = extrairDiaSemana(dataSelecionada);
+            const horaConfigInicio = parseInt((configGlobais.horario_inicio || "13:00").split(':')[0]);
+            // Domingo (0), Quinta (4), Sexta (5) e Sábado (6) liberam horários da manhã a partir das 09:00
+            const diasComManhaLiberada = [0, 4, 5, 6].includes(diaSemana);
+            const inicio = diasComManhaLiberada ? Math.min(9, horaConfigInicio) : Math.max(13, horaConfigInicio);
+            const fim = parseInt((configGlobais.horario_fim || "23:00").split(':')[0]);
 
             const hoje = new Date();
             const anoAtual = hoje.getFullYear();
