@@ -55,12 +55,32 @@
 
                 <div>
                     <label class="block text-xs text-slate-400 mb-1 font-bold uppercase">Duração *</label>
-                    <select id="modalDuracao" required onchange="atualizarSugestaoValorMensal()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                    <select id="modalDuracao" required onchange="aoAlterarDuracaoModal()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500">
                         <option value="1">1 Hora</option>
                         <option value="1.5">1h 30min</option>
                         <option value="2">2 Horas</option>
                         <option value="3">3 Horas</option>
                     </select>
+                </div>
+
+                <!-- CAMPO EXCLUSIVO PARA SINAL PAGO PRESENCIAL (AVULSO) -->
+                <div id="grupoSinalAvulso" class="space-y-2 bg-slate-950/70 border border-emerald-500/25 rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="modalSinalPago" class="block text-xs text-emerald-400 font-bold uppercase">Sinal Pago Presencial (R$)</label>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="aplicarSinalPadrao50()" class="text-[11px] font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg transition">
+                                50% (<span id="btnSinal50Valor">R$ 60,00</span>)
+                            </button>
+                            <button type="button" onclick="zerarSinalAvulso()" class="text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded-lg transition" title="Registrar sem sinal">
+                                R$ 0
+                            </button>
+                        </div>
+                    </div>
+                    <input type="number" step="0.01" min="0" id="modalSinalPago" oninput="aoDigitarSinalManual()" placeholder="0.00" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white font-semibold focus:outline-none focus:border-emerald-500">
+                    <div class="flex justify-between text-[11px] text-slate-400 pt-0.5">
+                        <span>Total: <strong id="resumoTotalAvulso" class="text-white">R$ 120,00</strong></span>
+                        <span>Restante no local: <strong id="resumoRestanteAvulso" class="text-emerald-400">R$ 60,00</strong></span>
+                    </div>
                 </div>
 
                 <!-- CAMPOS EXCLUSIVOS PARA MENSALISTA -->
@@ -209,7 +229,7 @@
                         <div class="absolute right-4 top-4 text-slate-700 text-4xl"><i class="fa-solid fa-piggy-bank"></i></div>
                         <span class="text-xs uppercase font-bold tracking-wider text-slate-400">Sinais (50%) Recebidos</span>
                         <p id="dashSinais" class="text-3xl font-extrabold text-white mt-2">R$ 0,00</p>
-                        <p class="text-[11px] text-slate-400 mt-1">Entradas via PIX</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Entradas via PIX / Presencial</p>
                     </div>
                 </div>
 
@@ -389,6 +409,7 @@
         };
         let globaisAgendamentos = [];
         let dataVisualizacaoAtual = new Date();
+        let sinalEditadoManualmente = false;
 
         function formatarMoeda(valor) {
             return Number(valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -634,6 +655,43 @@
             }
         }
 
+        function obterValorTotalAvulsoModal() {
+            const duracao = parseFloat(document.getElementById('modalDuracao').value) || 1;
+            return (Number(config.preco_hora) || 120) * duracao;
+        }
+
+        function atualizarResumoSinalAvulso() {
+            const total = obterValorTotalAvulsoModal();
+            const sinal50 = total * 0.5;
+            document.getElementById('btnSinal50Valor').textContent = `R$ ${formatarMoeda(sinal50)}`;
+
+            if (!sinalEditadoManualmente) {
+                document.getElementById('modalSinalPago').value = sinal50.toFixed(2);
+            }
+
+            const sinalAtual = Math.max(0, parseFloat(document.getElementById('modalSinalPago').value) || 0);
+            const restante = Math.max(0, total - sinalAtual);
+
+            document.getElementById('resumoTotalAvulso').textContent = `R$ ${formatarMoeda(total)}`;
+            document.getElementById('resumoRestanteAvulso').textContent = `R$ ${formatarMoeda(restante)}`;
+        }
+
+        function aoDigitarSinalManual() {
+            sinalEditadoManualmente = true;
+            atualizarResumoSinalAvulso();
+        }
+
+        function aplicarSinalPadrao50() {
+            sinalEditadoManualmente = false;
+            atualizarResumoSinalAvulso();
+        }
+
+        function zerarSinalAvulso() {
+            sinalEditadoManualmente = true;
+            document.getElementById('modalSinalPago').value = '0.00';
+            atualizarResumoSinalAvulso();
+        }
+
         function atualizarSugestaoValorMensal() {
             const tipo = document.getElementById('modalTipoAgendamento').value;
             if (tipo !== 'mensalista') return;
@@ -643,11 +701,23 @@
                 `Referência tabela (4 semanas): R$ ${formatarMoeda(referencia)}`;
         }
 
+        function aoAlterarDuracaoModal() {
+            const tipo = document.getElementById('modalTipoAgendamento').value;
+            if (tipo === 'mensalista') {
+                atualizarSugestaoValorMensal();
+            } else {
+                atualizarResumoSinalAvulso();
+            }
+        }
+
         function prepararModalAgendamento(tipo, defaultData = '', defaultHora = '') {
             document.getElementById('formCadastro').reset();
             document.getElementById('modalTipoAgendamento').value = tipo;
+            sinalEditadoManualmente = false;
+
             const titulo = document.getElementById('modalTitulo');
             const labelData = document.getElementById('labelData');
+            const grupoSinalAvulso = document.getElementById('grupoSinalAvulso');
             const grupoValorMensal = document.getElementById('grupoValorMensal');
             const inputValorMensal = document.getElementById('modalValorMensal');
             const inputVencimentoMensal = document.getElementById('modalVencimentoMensal');
@@ -661,6 +731,7 @@
                 labelData.innerText = 'Data de Início (Define o dia da semana) *';
                 document.getElementById('modalTel').required = false;
                 document.getElementById('labelTelefone').innerText = 'Telefone (opcional)';
+                grupoSinalAvulso.classList.add('hidden');
                 grupoValorMensal.classList.remove('hidden');
                 inputValorMensal.required = true;
                 atualizarSugestaoValorMensal();
@@ -670,10 +741,12 @@
                 labelData.innerText = 'Data do Evento *';
                 document.getElementById('modalTel').required = true;
                 document.getElementById('labelTelefone').innerText = 'Telefone *';
+                grupoSinalAvulso.classList.remove('hidden');
                 grupoValorMensal.classList.add('hidden');
                 inputValorMensal.required = false;
                 inputValorMensal.value = '';
                 inputVencimentoMensal.value = '';
+                atualizarResumoSinalAvulso();
             }
             document.getElementById('modalCadastro').classList.remove('hidden');
         }
@@ -787,6 +860,7 @@
             
             const horaFim = calcularHoraFim(hora, duracao);
             let valor = (config.preco_hora || 120) * duracao;
+            let sinalPago = 0;
             let dataVencimento = null;
 
             if (tipo === 'mensalista') {
@@ -796,7 +870,15 @@
                     return;
                 }
                 valor = valorInformado;
+                sinalPago = 0;
                 dataVencimento = document.getElementById('modalVencimentoMensal').value || null;
+            } else {
+                const sinalInformado = parseFloat(document.getElementById('modalSinalPago').value);
+                if (isNaN(sinalInformado) || sinalInformado < 0) {
+                    alert('Informe um valor válido para o sinal pago (ou 0 caso não tenha havido sinal).');
+                    return;
+                }
+                sinalPago = sinalInformado;
             }
 
             try {
@@ -807,7 +889,7 @@
                     hora_inicio: hora, 
                     hora_fim: horaFim, 
                     valor: valor, 
-                    sinal_pago: tipo === 'mensalista' ? 0 : valor * 0.5, 
+                    sinal_pago: sinalPago, 
                     status: 'confirmado', 
                     tipo: tipo, 
                     duracao: duracao,
@@ -855,6 +937,7 @@
                 if (tbodyClientes && !isBloqueado) {
                     const isMensalista = a.tipo === 'mensalista';
                     const valorFormatado = formatarMoeda(a.valor);
+                    const sinalFormatado = formatarMoeda(a.sinal_pago);
 
                     let vencimentoHTML = '';
                     if (isMensalista) {
@@ -882,7 +965,8 @@
                                <button type="button" data-editar-plano="${index}" class="ml-2 text-xs text-indigo-300 hover:text-indigo-200 underline font-normal">Editar</button>
                            </div>
                            ${vencimentoHTML}` 
-                        : '<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-800 text-slate-300 border border-slate-700">Avulso</span>';
+                        : `<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-800 text-slate-300 border border-slate-700">Avulso</span>
+                           <div class="text-[11px] text-emerald-400 font-semibold mt-1">Total: R$ ${valorFormatado} · Sinal: R$ ${sinalFormatado}</div>`;
 
                     const badgeStatus = isCancelado
                         ? '<span class="px-2.5 py-1 rounded text-[10px] font-bold uppercase bg-red-500/10 text-red-400 border border-red-500/20"><i class="fa-solid fa-ban mr-1"></i> Cancelado</span>'
